@@ -1,17 +1,33 @@
 package com.bookstoreswing.ui.windows;
 
-import com.bookstoreswing.ui.components.FooterPanel;
-import com.bookstoreswing.ui.components.HeaderPanel;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Image;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.SwingUtilities;
+
+import com.bookstoreswing.app.MainApp;
 import com.bookstoreswing.data.BookData;
 import com.bookstoreswing.model.Book;
-import com.bookstoreswing.app.MainApp;
 import com.bookstoreswing.service.CartService;
 import com.bookstoreswing.ui.components.BookCardPanel;
+import com.bookstoreswing.ui.components.FooterPanel;
+import com.bookstoreswing.ui.components.HeaderPanel;
 import com.bookstoreswing.utils.ImageLoader;
-
-import javax.swing.*;
-import java.awt.*;
-import java.util.List;
 
 public class HomeWindow extends JFrame {
 
@@ -64,6 +80,11 @@ public class HomeWindow extends JFrame {
         header.addCartListener(e -> {
             dispose();
             new CartPage(MainApp.CART).setVisible(true);
+        });
+        header.setSearchListener(e -> {
+            String q = e.getActionCommand();
+            new BookWindow(q).setVisible(true);
+            dispose();
         });
 
         root.add(header, BorderLayout.NORTH);

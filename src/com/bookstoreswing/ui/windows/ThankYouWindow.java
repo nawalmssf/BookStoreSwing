@@ -6,15 +6,14 @@ import java.awt.*;
 
 import com.bookstoreswing.ui.components.HeaderPanel;
 import com.bookstoreswing.utils.ImageLoader;
-import com.bookstoreswing.ui.windows.FavoriteWindow;
 import com.bookstoreswing.app.MainApp;
+
 public class ThankYouWindow extends JFrame {
 
     private Image bgImage;
 
     public ThankYouWindow(double totalAmount) {
 
-        // Load background (same as every page)
         bgImage = ImageLoader.loadImage("assets/background/bg.jpg");
 
         setTitle("Order Confirmation");
@@ -22,7 +21,6 @@ public class ThankYouWindow extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        // ===== ROOT WITH BACKGROUND =====
         JPanel root = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -33,21 +31,43 @@ public class ThankYouWindow extends JFrame {
         };
         setContentPane(root);
 
-        // ====== NAVBAR AT TOP ======
+        // ===== NAVBAR =====
         HeaderPanel header = new HeaderPanel("Antiquarian");
-        header.setActivePage("");
+        header.setActivePage(""); // none highlighted on this page
         root.add(header, BorderLayout.NORTH);
 
-        header.addHomeListener(e -> { new HomeWindow().setVisible(true); dispose(); });
-        header.addBooksListener(e -> { new BookWindow().setVisible(true); dispose(); });
+        header.addHomeListener(e -> {
+            dispose();
+            new HomeWindow().setVisible(true);
+        });
+        header.addBooksListener(e -> {
+            dispose();
+            new BookWindow().setVisible(true);
+        });
         header.addFavoriteListener(e -> {
             dispose();
             new FavoriteWindow(MainApp.FAVORITES).setVisible(true);
         });
+        header.addCartListener(e -> {
+            dispose();
+            new CartPage(MainApp.CART).setVisible(true);
+        });
 
-        header.addCartListener(e -> { new CartPage(MainApp.CART).setVisible(true); dispose(); });
+        // 🔍 HEADER SEARCH WORKS FROM THANK-YOU PAGE
+        header.setSearchListener(e -> {
+            String q = e.getActionCommand();
+            if (q == null) q = "";
+            q = q.trim();
 
-        // ===== CENTER CONFIRMATION BOX =====
+            if (q.isEmpty()) {
+                new BookWindow().setVisible(true);   // show all books
+            } else {
+                new BookWindow(q).setVisible(true);  // filtered books view
+            }
+            dispose();
+        });
+
+        // ===== MAIN CONFIRMATION BOX =====
         JPanel box = new JPanel();
         box.setOpaque(false);
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
@@ -55,7 +75,7 @@ public class ThankYouWindow extends JFrame {
         box.setPreferredSize(new Dimension(650, 380));
         box.setMaximumSize(new Dimension(650, 380));
 
-        // ✔ Icon
+        // check icon
         JLabel check = new JLabel("\u2714", SwingConstants.CENTER);
         check.setFont(new Font("Serif", Font.BOLD, 55));
         check.setForeground(new Color(200, 181, 122));
@@ -63,7 +83,6 @@ public class ThankYouWindow extends JFrame {
         box.add(Box.createVerticalStrut(20));
         box.add(check);
 
-        // Title
         JLabel title = new JLabel("Thank you for your order");
         title.setFont(new Font("Georgia", Font.BOLD, 30));
         title.setForeground(new Color(245, 230, 210));
@@ -71,10 +90,9 @@ public class ThankYouWindow extends JFrame {
         box.add(Box.createVerticalStrut(15));
         box.add(title);
 
-        // Subtitle
         JLabel desc = new JLabel(
-            "<html><center>Your order has been successfully received.<br>" +
-            "We are preparing your valuable items with the utmost care.</center></html>"
+                "<html><center>Your order has been successfully received.<br>" +
+                        "We are preparing your valuable items with the utmost care.</center></html>"
         );
         desc.setFont(new Font("Georgia", Font.PLAIN, 16));
         desc.setForeground(new Color(235, 220, 200));
@@ -82,12 +100,10 @@ public class ThankYouWindow extends JFrame {
         box.add(Box.createVerticalStrut(15));
         box.add(desc);
 
-        // ===== ORDER DETAILS BOX =====
         JPanel infoBox = new JPanel(new GridLayout(2, 2));
         infoBox.setOpaque(false);
         infoBox.setBorder(new LineBorder(new Color(200, 181, 122), 2));
 
-        // labels
         JLabel lbl1 = new JLabel("total amount");
         JLabel lbl2 = new JLabel("payment method");
         lbl1.setFont(new Font("Georgia", Font.BOLD, 16));
@@ -95,9 +111,7 @@ public class ThankYouWindow extends JFrame {
         lbl1.setForeground(new Color(245, 230, 210));
         lbl2.setForeground(new Color(245, 230, 210));
 
-        // values
         JLabel val1 = new JLabel(String.format("%.2f €", totalAmount).replace('.', ','));
-        val1.setHorizontalAlignment(SwingConstants.RIGHT);
         JLabel val2 = new JLabel("bank transfer");
         val1.setHorizontalAlignment(SwingConstants.RIGHT);
         val2.setHorizontalAlignment(SwingConstants.RIGHT);
@@ -115,19 +129,16 @@ public class ThankYouWindow extends JFrame {
         box.add(infoBox);
         box.add(Box.createVerticalStrut(20));
 
-        // ===== FINAL MESSAGE =====
         JLabel finalMsg = new JLabel(
-            "<html><center>You will receive a confirmation email shortly.<br>" +
-            "Old books deserve to be cherished…</center></html>"
+                "<html><center>You will receive a confirmation email shortly.<br>" +
+                        "Old books deserve to be cherished...</center></html>"
         );
         finalMsg.setFont(new Font("Georgia", Font.PLAIN, 14));
         finalMsg.setForeground(new Color(245, 230, 210));
         finalMsg.setAlignmentX(Component.CENTER_ALIGNMENT);
         box.add(finalMsg);
-
         box.add(Box.createVerticalStrut(25));
 
-        // ===== BACK TO HOME BUTTON =====
         JButton back = new JButton("Back to Home");
         back.setFont(new Font("Georgia", Font.BOLD, 18));
         back.setBackground(new Color(200, 181, 122));
@@ -137,16 +148,19 @@ public class ThankYouWindow extends JFrame {
         back.setBorder(BorderFactory.createEmptyBorder(8, 25, 8, 25));
 
         back.addActionListener(e -> {
-            new HomeWindow().setVisible(true);
             dispose();
+            new HomeWindow().setVisible(true);
         });
 
         box.add(back);
 
-        // ===== CENTER THE BOX =====
-        JPanel centerPanel = new JPanel();
+        // ===== PERFECT CENTERING OF THE BOX =====
+        JPanel centerPanel = new JPanel(new GridBagLayout());
         centerPanel.setOpaque(false);
-        centerPanel.add(box);
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        centerPanel.add(box, gbc);
 
         root.add(centerPanel, BorderLayout.CENTER);
     }

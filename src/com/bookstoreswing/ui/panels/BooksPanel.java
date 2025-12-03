@@ -1,28 +1,50 @@
 package com.bookstoreswing.ui.panels;
 
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
+
 import com.bookstoreswing.model.Book;
 import com.bookstoreswing.service.BookService;
 import com.bookstoreswing.service.CartService;
 import com.bookstoreswing.ui.components.BookCardPanel;
 
-import javax.swing.*;
-import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.List;
-
 public class BooksPanel extends JPanel {
 
     private final BookService bookService;
     private final CartService cartService;
+
     private JPanel booksGridPanel;
     private JComboBox<String> categoryComboBox;
+    private JTextField searchField;
 
+    // NORMAL
     public BooksPanel(CartService cartService) {
         this.bookService = new BookService();
         this.cartService = cartService;
         initializeUI();
     }
+
+    // SEARCH MODE
+    public BooksPanel(CartService cartService, String query) {
+        this(cartService);
+        if (query != null && !query.isEmpty()) applySearch(query);
+    }
+
 
     private void initializeUI() {
         setOpaque(false);
@@ -30,14 +52,13 @@ public class BooksPanel extends JPanel {
 
         add(createHeaderPanel(), BorderLayout.NORTH);
 
-        booksGridPanel = new JPanel();
-        booksGridPanel.setLayout(new GridLayout(0, 3, 20, 20));
+        booksGridPanel = new JPanel(new GridLayout(0, 3, 20, 20));
         booksGridPanel.setOpaque(false);
 
         JScrollPane scrollPane = new JScrollPane(booksGridPanel);
         scrollPane.setOpaque(false);
         scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        scrollPane.setBorder(null);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
         add(scrollPane, BorderLayout.CENTER);
@@ -45,29 +66,29 @@ public class BooksPanel extends JPanel {
         loadBooks("All books");
     }
 
+
     private JPanel createHeaderPanel() {
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setOpaque(false);
-        headerPanel.setBorder(BorderFactory.createEmptyBorder(20, 30, 10, 30));
 
-        JLabel titleLabel = new JLabel("Our Collection");
-        titleLabel.setForeground(new Color(245, 235, 220));
-        titleLabel.setFont(new Font("Serif", Font.BOLD, 32));
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        header.setBorder(BorderFactory.createEmptyBorder(20, 30, 10, 30));
 
-        JLabel subtitleLabel = new JLabel("Browse through our extensive collection of rare and vintage literature");
-        subtitleLabel.setForeground(new Color(210, 190, 170));
-        subtitleLabel.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        // ---------------- TITLE ----------------
+        JLabel title = new JLabel("Our Collection");
+        title.setForeground(new Color(245, 235, 220));
+        title.setFont(new Font("Serif", Font.BOLD, 32));
+
+        JLabel subtitle = new JLabel("Browse through our extensive collection of rare and vintage literature");
+        subtitle.setForeground(new Color(210, 190, 170));
+        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
         JPanel titlePanel = new JPanel(new BorderLayout());
         titlePanel.setOpaque(false);
-        titlePanel.add(titleLabel, BorderLayout.NORTH);
-        titlePanel.add(subtitleLabel, BorderLayout.SOUTH);
-        titlePanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+        titlePanel.add(title, BorderLayout.NORTH);
+        titlePanel.add(subtitle, BorderLayout.SOUTH);
 
-        JPanel filterPanel = new JPanel(new BorderLayout(15, 0));
-        filterPanel.setOpaque(false);
-
-        JTextField searchField = new JTextField("Search by title or authors...");
+        // ---------------- SEARCH FIELD ----------------
+        searchField = new JTextField("Search by title or authors...");
         searchField.setForeground(new Color(70, 50, 40));
         searchField.setBackground(new Color(230, 210, 190));
         searchField.setCaretColor(new Color(70, 50, 40));
@@ -75,111 +96,122 @@ public class BooksPanel extends JPanel {
                 BorderFactory.createLineBorder(new Color(200, 180, 160), 2),
                 BorderFactory.createEmptyBorder(8, 12, 8, 12)
         ));
-        searchField.setFont(new Font("SansSerif", Font.PLAIN, 13));
 
-        JButton searchButton = new JButton("🔍");
-        searchButton.setPreferredSize(new Dimension(45, 35));
-        searchButton.setBackground(new Color(180, 150, 130));
-        searchButton.setForeground(Color.WHITE);
-        searchButton.setBorder(BorderFactory.createLineBorder(new Color(200, 180, 160), 1));
-        searchButton.setFocusPainted(false);
-
-        JPanel searchPanel = new JPanel(new BorderLayout());
-        searchPanel.setOpaque(false);
-        searchPanel.add(searchField, BorderLayout.CENTER);
-        searchPanel.add(searchButton, BorderLayout.EAST);
-
-        categoryComboBox = new JComboBox<>();
-        String[] allCategories = {"All books", "Romance", "Historical", "Fantasy", "Guerre"};
-
-        for (String category : allCategories) {
-            categoryComboBox.addItem(category);
-        }
-
-        categoryComboBox.setBackground(new Color(230, 210, 190));
-        categoryComboBox.setForeground(new Color(70, 50, 40));
-        categoryComboBox.setPreferredSize(new Dimension(180, 35));
-        categoryComboBox.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 180, 160), 2),
-                BorderFactory.createEmptyBorder(6, 12, 6, 12)
-        ));
-
-        categoryComboBox.addActionListener(e -> {
-            String selectedCategory = (String) categoryComboBox.getSelectedItem();
-            loadBooks(selectedCategory);
+        searchField.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override public void focusGained(java.awt.event.FocusEvent e) {
+                if (searchField.getText().contains("Search")) searchField.setText("");
+            }
+            @Override public void focusLost(java.awt.event.FocusEvent e) {
+                if (searchField.getText().isEmpty()) searchField.setText("Search by title or authors...");
+            }
         });
 
-        JPanel categoryComboPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        categoryComboPanel.setOpaque(false);
-        categoryComboPanel.add(categoryComboBox);
+        JButton searchBtn = new JButton("🔍");
+        searchBtn.setPreferredSize(new Dimension(45, 35));
+        searchBtn.setBackground(new Color(180, 150, 130));
+        searchBtn.setForeground(Color.WHITE);
+        searchBtn.setBorder(BorderFactory.createLineBorder(new Color(200, 180, 160), 1));
 
-        filterPanel.add(searchPanel, BorderLayout.CENTER);
-        filterPanel.add(categoryComboPanel, BorderLayout.EAST);
+        searchBtn.addActionListener(e -> applySearch(searchField.getText().trim()));
 
+        JPanel searchBox = new JPanel(new BorderLayout());
+        searchBox.setOpaque(false);
+        searchBox.add(searchField, BorderLayout.CENTER);
+        searchBox.add(searchBtn, BorderLayout.EAST);
+
+        // ---------------- DROPDOWN ----------------
+        categoryComboBox = new JComboBox<>();
+        String[] categories = {"All books", "Romance", "Historical", "Fantasy", "Guerre"};
+        for (String c : categories) categoryComboBox.addItem(c);
+
+        categoryComboBox.addActionListener(e ->
+                loadBooks(categoryComboBox.getSelectedItem().toString())
+        );
+
+        JPanel filterRow = new JPanel(new BorderLayout());
+        filterRow.setOpaque(false);
+        filterRow.add(searchBox, BorderLayout.CENTER);
+        filterRow.add(categoryComboBox, BorderLayout.EAST);
+
+        // ---------------- CATEGORY BUTTON BAR (RESTORED) ----------------
         JPanel categoriesBarPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
         categoriesBarPanel.setOpaque(false);
-        categoriesBarPanel.setBorder(BorderFactory.createEmptyBorder(10, 0, 5, 0));
 
-        for (String category : allCategories) {
-            JButton categoryButton = createCategoryButton(category);
-            categoriesBarPanel.add(categoryButton);
+        for (String category : categories) {
+            JButton btn = new JButton(category);
+            btn.setFont(new Font("SansSerif", Font.PLAIN, 14));
+            btn.setForeground(new Color(245, 235, 220));
+            btn.setBackground(new Color(100, 80, 70));
+            btn.setFocusPainted(false);
+            btn.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(200, 180, 160), 1),
+                    BorderFactory.createEmptyBorder(10, 20, 10, 20)
+            ));
+
+            btn.addActionListener(e -> {
+                categoryComboBox.setSelectedItem(category);
+                loadBooks(category);
+            });
+
+            categoriesBarPanel.add(btn);
         }
 
-        JPanel topSection = new JPanel(new BorderLayout());
-        topSection.setOpaque(false);
-        topSection.add(titlePanel, BorderLayout.NORTH);
-        topSection.add(filterPanel, BorderLayout.CENTER);
-        topSection.add(categoriesBarPanel, BorderLayout.SOUTH);
+        // ---------------- FINAL HEADER ASSEMBLY ----------------
+        JPanel top = new JPanel(new BorderLayout());
+        top.setOpaque(false);
+        top.add(titlePanel, BorderLayout.NORTH);
+        top.add(filterRow, BorderLayout.CENTER);
+        top.add(categoriesBarPanel, BorderLayout.SOUTH);
 
-        headerPanel.add(topSection, BorderLayout.NORTH);
-        return headerPanel;
+        header.add(top, BorderLayout.NORTH);
+
+        return header;
     }
 
-    private JButton createCategoryButton(String category) {
-        JButton button = new JButton(category);
-
-        button.setFont(new Font("SansSerif", Font.PLAIN, 14));
-        button.setForeground(new Color(245, 235, 220));
-        button.setBackground(new Color(100, 80, 70));
-        button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(200, 180, 160), 1),
-                BorderFactory.createEmptyBorder(10, 20, 10, 20)
-        ));
-        button.setFocusPainted(false);
-
-        button.addActionListener(e -> {
-            categoryComboBox.setSelectedItem(category);
-            loadBooks(category);
-        });
-
-        return button;
-    }
 
     private void loadBooks(String category) {
+        List<Book> books;
+
+        if (category.equals("All books"))
+            books = bookService.getAllBooks();
+        else
+            books = bookService.getBooksByCategory(category);
+
+        updateGrid(books);
+    }
+
+
+    public void applySearch(String query) {
+        if (query == null) query = "";
+        final String q = query.toLowerCase();
+
+        List<Book> all = bookService.getAllBooks();
+
+        List<Book> result = all.stream()
+                .filter(b ->
+                        b.getTitle().toLowerCase().contains(q) ||
+                        b.getAuthor().toLowerCase().contains(q)
+                )
+                .collect(Collectors.toList());
+
+        updateGrid(result);
+    }
+
+
+    private void updateGrid(List<Book> books) {
         booksGridPanel.removeAll();
 
-        booksGridPanel.setLayout(new GridLayout(0, 3, 20, 20));
-
-        List<Book> booksToShow;
-
-        if ("All books".equals(category)) {
-            booksToShow = bookService.getAllBooks();
-        } else {
-            booksToShow = bookService.getBooksByCategory(category);
-        }
-
-        for (Book book : booksToShow) {
-            booksGridPanel.add(new BookCardPanel(book, cartService));
-        }
-
-        if (booksToShow.isEmpty()) {
-            JLabel noBooksLabel = new JLabel("No books found in this category");
-            noBooksLabel.setForeground(new Color(210, 190, 170));
-            noBooksLabel.setFont(new Font("SansSerif", Font.ITALIC, 16));
-            noBooksLabel.setHorizontalAlignment(SwingConstants.CENTER);
-
+        if (books.isEmpty()) {
+            JLabel msg = new JLabel("No books found");
+            msg.setForeground(new Color(210, 190, 170));
+            msg.setHorizontalAlignment(SwingConstants.CENTER);
             booksGridPanel.setLayout(new BorderLayout());
-            booksGridPanel.add(noBooksLabel, BorderLayout.CENTER);
+            booksGridPanel.add(msg, BorderLayout.CENTER);
+
+        } else {
+            booksGridPanel.setLayout(new GridLayout(0, 3, 20, 20));
+            for (Book b : books)
+                booksGridPanel.add(new BookCardPanel(b, cartService));
         }
 
         booksGridPanel.revalidate();

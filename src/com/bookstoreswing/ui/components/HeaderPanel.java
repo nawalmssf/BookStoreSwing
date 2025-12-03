@@ -2,12 +2,16 @@ package com.bookstoreswing.ui.components;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
 public class HeaderPanel extends JPanel {
 
     private JButton homeBtn, booksBtn, favoriteBtn, cartBtn;
     private String currentPage;
+
+    // listener used by windows (HomeWindow, BookWindow, etc.)
+    private ActionListener searchListener;
 
     public HeaderPanel(String title) {
 
@@ -19,7 +23,7 @@ public class HeaderPanel extends JPanel {
         // LEFT: LOGO + TITLE
         add(createLogo(title), BorderLayout.WEST);
 
-        // CENTER: SEARCH BAR (RESTORED)
+        // CENTER: SEARCH BAR
         add(createSearchBar(), BorderLayout.CENTER);
 
         // RIGHT: NAV BUTTONS
@@ -49,7 +53,7 @@ public class HeaderPanel extends JPanel {
     }
 
     // ---------------------------------------------------------
-    // SEARCH BAR (VISUAL ONLY – NO FUNCTION)
+    // SEARCH BAR (REAL, NICE LOOKING)
     // ---------------------------------------------------------
     private JPanel createSearchBar() {
         JPanel panel = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
@@ -57,35 +61,65 @@ public class HeaderPanel extends JPanel {
 
         JPanel searchBox = new JPanel(new BorderLayout());
         searchBox.setPreferredSize(new Dimension(380, 38));
-        searchBox.setBackground(new Color(255, 255, 255, 40));
+        searchBox.setBackground(new Color(90, 70, 70)); // outer box
         searchBox.setBorder(BorderFactory.createLineBorder(new Color(180, 160, 160), 1));
 
-        JTextField field = new JTextField("Search for book, author, theme");
-        field.setOpaque(false);
+        // Text field
+        JTextField field = new JTextField();
+        field.setOpaque(true);
+        field.setBackground(new Color(230, 210, 190));      // light brown
+        field.setForeground(new Color(70, 50, 40));         // dark text
+        field.setCaretColor(new Color(70, 50, 40));
         field.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
-        field.setForeground(new Color(230, 230, 230));
+        field.setFont(new Font("SansSerif", Font.PLAIN, 13));
 
+        // Placeholder behaviour
+        final String placeholder = "Search for book, author, theme";
+        field.setText(placeholder);
+        field.setForeground(new Color(140, 120, 100)); // slightly faded text
+
+        field.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                if (field.getText().equals(placeholder)) {
+                    field.setText("");
+                    field.setForeground(new Color(70, 50, 40));
+                }
+            }
+
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) {
+                if (field.getText().isEmpty()) {
+                    field.setText(placeholder);
+                    field.setForeground(new Color(140, 120, 100));
+                }
+            }
+        });
+
+        // Search button
         JButton searchBtn = new JButton("🔍");
         searchBtn.setFocusPainted(false);
         searchBtn.setBorder(null);
         searchBtn.setPreferredSize(new Dimension(45, 38));
-        searchBtn.setBackground(new Color(0, 0, 0, 30));
+        searchBtn.setBackground(new Color(130, 85, 75)); // warm brown
         searchBtn.setForeground(Color.WHITE);
 
-        // 🔹 No functionality — only UI
-        searchBtn.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this,
-                "Search feature disabled.",
-                "Search",
-                JOptionPane.INFORMATION_MESSAGE);
-        });
+        // Shared action: send text to searchListener (if set)
+        ActionListener trigger = e -> {
+            if (searchListener == null) return;
 
-        field.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this,
-                "Search feature disabled.",
-                "Search",
-                JOptionPane.INFORMATION_MESSAGE);
-        });
+            String q = field.getText();
+            if (q == null) q = "";
+            // if user didn't touch it, send empty string instead of placeholder
+            if (q.equals(placeholder)) q = "";
+
+            searchListener.actionPerformed(
+                    new ActionEvent(this, ActionEvent.ACTION_PERFORMED, q)
+            );
+        };
+
+        searchBtn.addActionListener(trigger);
+        field.addActionListener(trigger); // enter key
 
         searchBox.add(field, BorderLayout.CENTER);
         searchBox.add(searchBtn, BorderLayout.EAST);
@@ -192,5 +226,10 @@ public class HeaderPanel extends JPanel {
     }
     public void addCartListener(ActionListener l) {
         cartBtn.addActionListener(l);
+    }
+
+    // called by windows to receive search text
+    public void setSearchListener(ActionListener l) {
+        this.searchListener = l;
     }
 }

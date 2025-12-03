@@ -2,25 +2,39 @@ package com.bookstoreswing.ui.windows;
 
 import javax.swing.*;
 import java.awt.*;
+
 import com.bookstoreswing.ui.components.HeaderPanel;
 import com.bookstoreswing.ui.panels.BooksPanel;
 import com.bookstoreswing.app.MainApp;
 import com.bookstoreswing.utils.ImageLoader;
 
 public class BookWindow extends JFrame {
-    
+
     private final Color OVERLAY_COLOR = new Color(20, 10, 10, 180);
 
+    // we keep the panel as a field so we can reuse/apply search
+    private BooksPanel panel;
+
+    // ---------- DEFAULT: no initial search ----------
     public BookWindow() {
+        init(null);
+    }
+
+    // ---------- WITH INITIAL QUERY (used from HomeWindow) ----------
+    public BookWindow(String initialQuery) {
+        init(initialQuery);
+    }
+
+    // ---------- COMMON INIT ----------
+    private void init(String initialQuery) {
         setTitle("Antiquarian - Books Collection");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(1200, 800);
         setLocationRelativeTo(null);
 
-        // Load background
         Image bg = ImageLoader.loadBackgroundImage(getWidth(), getHeight());
 
-        JPanel backgroundPanel = new JPanel(new BorderLayout()) {
+        JPanel root = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
@@ -31,51 +45,51 @@ public class BookWindow extends JFrame {
                 g.fillRect(0, 0, getWidth(), getHeight());
             }
         };
-        backgroundPanel.setOpaque(false);
-        setContentPane(backgroundPanel);
+        root.setOpaque(false);
+        setContentPane(root);
 
-        // Header
-        setupHeader(backgroundPanel);
-
-        // Books panel
-        BooksPanel booksPanel = new BooksPanel(MainApp.CART);
-        JScrollPane scrollPane = new JScrollPane(booksPanel);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(BorderFactory.createEmptyBorder());
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-        backgroundPanel.add(scrollPane, BorderLayout.CENTER);
-    }
-
-    private void setupHeader(JPanel backgroundPanel) {
+        // ===== HEADER =====
         HeaderPanel header = new HeaderPanel("Antiquarian");
         header.setActivePage("Books");
-        
-        // Navigation listeners
-        header.addHomeListener(e -> navigateToHome());
-        header.addBooksListener(e -> {}); // Already on books page
-        header.addFavoriteListener(e -> navigateToFavorites());
-        header.addCartListener(e -> navigateToCart());
-        
-        backgroundPanel.add(header, BorderLayout.NORTH);
-    }
 
-    private void navigateToHome() {
-        dispose();
-        SwingUtilities.invokeLater(() -> new HomeWindow().setVisible(true));
-    }
+        header.addHomeListener(e -> {
+            dispose();
+            new HomeWindow().setVisible(true);
+        });
+        header.addBooksListener(e -> {}); // already here
+        header.addFavoriteListener(e -> {
+            dispose();
+            new FavoriteWindow(MainApp.FAVORITES).setVisible(true);
+        });
+        header.addCartListener(e -> {
+            dispose();
+            new CartPage(MainApp.CART).setVisible(true);
+        });
 
-    private void navigateToFavorites() {
-        dispose();
-        SwingUtilities.invokeLater(() -> new FavoriteWindow(MainApp.FAVORITES).setVisible(true));
-    }
+        root.add(header, BorderLayout.NORTH);
 
-    private void navigateToCart() {
-        dispose();
-        SwingUtilities.invokeLater(() -> new CartPage(MainApp.CART).setVisible(true));
-    }
+        // ===== BOOKS CONTENT =====
+        panel = new BooksPanel(MainApp.CART);
 
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new BookWindow().setVisible(true));
+        // if we were called with a query (from Home search), apply it once
+        if (initialQuery != null && !initialQuery.trim().isEmpty()) {
+            panel.applySearch(initialQuery.trim());
+        }
+
+        // header search: filter current BooksPanel
+        header.setSearchListener(evt -> {
+            String q = evt.getActionCommand();
+            if (q == null) q = "";
+            q = q.trim();
+            panel.applySearch(q); // empty string = show all
+        });
+
+        JScrollPane scroll = new JScrollPane(panel);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setBorder(null);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        root.add(scroll, BorderLayout.CENTER);
     }
 }

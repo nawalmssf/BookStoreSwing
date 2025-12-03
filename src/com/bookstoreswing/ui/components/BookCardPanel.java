@@ -112,9 +112,14 @@ public class BookCardPanel extends JPanel {
         addBtn.setPreferredSize(new Dimension(90, 30));
 
         addBtn.addActionListener(e -> {
+
             cartService.addBook(book);
-            JOptionPane.showMessageDialog(this, book.getTitle() + " added to cart");
+
+            Window w = SwingUtilities.getWindowAncestor(this);
+            Toast.showToast(w, "📚 Added \"" + book.getTitle() + "\" to cart");
         });
+
+
 
         bottom.add(price, BorderLayout.WEST);
         bottom.add(addBtn, BorderLayout.EAST);
